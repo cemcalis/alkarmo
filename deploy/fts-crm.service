@@ -1,0 +1,26 @@
+# Docker kullanmadan kurulum için systemd hizmeti (bkz. README → Docker'sız kurulum)
+# Kopyalayın: sudo cp deploy/fts-crm.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now fts-crm
+[Unit]
+Description=FTS Travel CRM
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fts
+Group=fts
+WorkingDirectory=/opt/fts-crm
+EnvironmentFile=/opt/fts-crm/.env
+Environment=NODE_ENV=production PORT=3000 HOST=127.0.0.1 DATA_DIR=/var/lib/fts-crm STATIC_DIR=/opt/fts-crm/dist-server TZ=Europe/Istanbul
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fts-crm
+
+[Install]
+WantedBy=multi-user.target

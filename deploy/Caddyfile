@@ -1,0 +1,13 @@
+# Alan adı için Let's Encrypt sertifikası otomatik alınır ve yenilenir.
+# Sıkıştırmayı uygulama kendisi yapar (canlı güncelleme akışı sıkıştırılmaz), bu yüzden burada "encode" yok.
+{$DOMAIN} {
+	reverse_proxy app:3000 {
+		# Canlı güncelleme (SSE) için tamponlama kapalı
+		flush_interval -1
+	}
+	header -Server
+	log {
+		output stdout
+		format console
+	}
+}

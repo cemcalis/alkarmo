@@ -1,0 +1,65 @@
+# FTS Travel CRM — tek sunucuda kurulum: PostgreSQL + uygulama + Caddy (otomatik HTTPS)
+# Kullanım: cp .env.example .env  →  .env'i doldurun  →  docker compose up -d --build
+name: fts-crm
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fts
+      POSTGRES_USER: fts
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasında tanımlı olmalı}
+      TZ: Europe/Istanbul
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fts -d fts"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # Dışarıya port açılmaz; yalnızca uygulama erişir.
+
+  app:
+    build: .
+    image: fts-travel-crm:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://fts:${POSTGRES_PASSWORD}@db:5432/fts
+      DATA_DIR: /data
+      PORT: "3000"
+      TRUST_PROXY: "1"
+    volumes:
+      - app-data:/data
+    expose:
+      - "3000"
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN .env dosyasında tanımlı olmalı (ör. crm.ftstravel.com)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  app-data:
+  caddy-data:
+  caddy-config:
