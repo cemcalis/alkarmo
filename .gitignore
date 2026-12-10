@@ -17,3 +17,6 @@ uploads/
 .next/
 out/
 *.tsbuildinfo
+
+# Local launchers
+*.command
